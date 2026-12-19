@@ -1,9 +1,14 @@
+using System;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 // Mouse and keyboard controls for the pieces (new Input System).
-//   Left drag:                      pick up and move a piece
-//   R / right-click / mouse wheel:  rotate the held piece (Levels 2 and 3)
+//   Left click / drag:   select a piece and move it. The selected piece gets a white outline.
+//   Right-click a piece: select that piece and turn it 90 degrees
+//   R or mouse wheel:    turn the selected (or held) piece
+//   Rotate button:       same, from the HUD (calls RotateSelected)
+// Only the piece you clicked ever turns. Rotation only works in levels that allow it.
 public class PieceInteraction : MonoBehaviour
 {
     [SerializeField] PuzzleBoard board;
@@ -13,8 +18,13 @@ public class PieceInteraction : MonoBehaviour
     // Set this to false while the pause menu or a fact card is open
     public bool InputEnabled { get; set; } = true;
     public PuzzlePiece HeldPiece => held;
+    public PuzzlePiece SelectedPiece => selected;
+
+    // Lets another system (the paint drops) take a click first. Return true to use up the click.
+    public Func<Vector3, bool> ClickInterceptor;
 
     PuzzlePiece held;
+    PuzzlePiece selected;
     Vector3 grabOffset;
     Vector3 pickupPosition;
     float nextScrollTime;
@@ -29,7 +39,9 @@ public class PieceInteraction : MonoBehaviour
         var mouse = Mouse.current;
         if (mouse == null || board == null || cam == null) return;
 
-        if (!held) held = null; // piece was destroyed (level reloaded while holding)
+        if (!held) held = null;                         // piece was destroyed (level reloaded)
+        if (!selected) selected = null;
+        else if (selected.IsLocked) Select(null);       // locked pieces can't be selected
 
         if (!InputEnabled || board.IsComplete)
         {
@@ -38,17 +50,40 @@ public class PieceInteraction : MonoBehaviour
         }
 
         Vector3 world = MouseWorld(mouse);
+        bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
 
         if (held == null)
         {
-            if (mouse.leftButton.wasPressedThisFrame) PickUp(world);
+            if (mouse.leftButton.wasPressedThisFrame && !overUI)
+            {
+                if (ClickInterceptor != null && ClickInterceptor(world)) return;
+                PickUp(world);
+            }
+            else if (mouse.rightButton.wasPressedThisFrame && !overUI && board.RotationEnabled)
+            {
+                // right-click turns exactly the piece under the mouse
+                var piece = board.PieceAt(world);
+                if (piece != null)
+                {
+                    Select(piece);
+                    Rotate(piece, -1);
+                }
+            }
+            else if (board.RotationEnabled)
+            {
+                HandleKeyAndWheel(mouse, selected);
+            }
             return;
         }
 
         // Piece follows the cursor, keeping the spot where it was grabbed under the mouse
         held.transform.position = world + grabOffset;
 
-        if (board.RotationEnabled) HandleRotation(mouse);
+        if (board.RotationEnabled)
+        {
+            if (mouse.rightButton.wasPressedThisFrame) Rotate(held, -1);
+            else HandleKeyAndWheel(mouse, held);
+        }
 
         if (!mouse.leftButton.isPressed) Drop();
     }
@@ -56,8 +91,13 @@ public class PieceInteraction : MonoBehaviour
     void PickUp(Vector3 world)
     {
         var piece = board.PieceAt(world);
-        if (piece == null) return;
+        if (piece == null)
+        {
+            Select(null);   // clicking empty space clears the selection
+            return;
+        }
 
+        Select(piece);
         held = piece;
         pickupPosition = piece.RestPosition;
         grabOffset = piece.transform.position - world;
@@ -69,7 +109,8 @@ public class PieceInteraction : MonoBehaviour
     {
         var piece = held;
         held = null;
-        board.EndHold(piece, pickupPosition);
+        bool locked = board.EndHold(piece, pickupPosition);
+        if (locked && selected == piece) Select(null);
     }
 
     public void Cancel()
@@ -80,26 +121,48 @@ public class PieceInteraction : MonoBehaviour
         board.CancelHold(piece, pickupPosition);
     }
 
-    void HandleRotation(Mouse mouse)
+    // Used by the HUD Rotate button. Returns false when there is no piece to turn.
+    public bool RotateSelected(int steps = -1)
     {
-        int steps = 0;
+        if (!InputEnabled || !board.RotationEnabled) return false;
+        var target = held != null ? held : selected;
+        if (target == null || target.IsLocked) return false;
+        Rotate(target, steps);
+        return true;
+    }
+
+    void HandleKeyAndWheel(Mouse mouse, PuzzlePiece target)
+    {
+        if (target == null) return;
         var kb = Keyboard.current;
 
-        if ((kb != null && kb.rKey.wasPressedThisFrame) || mouse.rightButton.wasPressedThisFrame)
-            steps = -1; // clockwise
+        if (kb != null && kb.rKey.wasPressedThisFrame)
+        {
+            Rotate(target, -1);
+            return;
+        }
 
         float scroll = mouse.scroll.ReadValue().y;
-        if (steps == 0 && Mathf.Abs(scroll) > 0.01f && Time.unscaledTime >= nextScrollTime)
+        if (Mathf.Abs(scroll) > 0.01f && Time.unscaledTime >= nextScrollTime)
         {
-            steps = scroll > 0f ? 1 : -1;
+            Rotate(target, scroll > 0f ? 1 : -1);
             nextScrollTime = Time.unscaledTime + scrollCooldown;
         }
+    }
 
-        if (steps != 0)
-        {
-            held.RotateBy(steps);
-            board.NotifyRotated(held);
-        }
+    void Rotate(PuzzlePiece piece, int steps)
+    {
+        if (piece == null || piece.IsLocked) return;
+        piece.RotateBy(steps);
+        board.NotifyRotated(piece);
+    }
+
+    void Select(PuzzlePiece piece)
+    {
+        if (selected == piece) return;
+        if (selected) selected.SetSelected(false);
+        selected = piece;
+        if (selected) selected.SetSelected(true);
     }
 
     Vector3 MouseWorld(Mouse mouse)

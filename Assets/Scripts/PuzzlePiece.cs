@@ -25,7 +25,9 @@ public class PuzzlePiece : MonoBehaviour
     public Sprite Sprite => sr.sprite;
 
     SpriteRenderer sr, shadow, glow;
-    bool dimmed, glowing;
+    bool dimmed, glowing, selected;
+
+    public bool IsSelected => selected;
     Coroutine moveCo, rotateCo, tintCo, scaleCo, rimCo;
 
     Color BaseColor => dimmed ? DimColor : Color.white;
@@ -64,11 +66,18 @@ public class PuzzlePiece : MonoBehaviour
         if (shadow.enabled)
             shadow.transform.position = transform.position + ShadowOffset;
 
-        if (glowing && rimCo == null)
+        if (rimCo == null)
         {
-            var c = glow.color;
-            c.a = 0.30f + 0.18f * Mathf.Sin(Time.time * 3f);
-            glow.color = c;
+            if (selected)
+            {
+                // the piece you clicked: a bright white outline
+                glow.enabled = true;
+                glow.color = new Color(1f, 1f, 1f, 0.75f + 0.2f * Mathf.Sin(Time.time * 6f));
+            }
+            else if (glowing)
+            {
+                glow.color = new Color(GlowColor.r, GlowColor.g, GlowColor.b, 0.30f + 0.18f * Mathf.Sin(Time.time * 3f));
+            }
         }
     }
 
@@ -111,7 +120,17 @@ public class PuzzlePiece : MonoBehaviour
     public void SetGlow(bool on)
     {
         glowing = on && !IsLocked;
-        if (rimCo == null) glow.enabled = glowing;
+        if (rimCo == null) glow.enabled = glowing || selected;
+    }
+
+    // The selected piece is the one that R, right-click, the wheel and the Rotate button turn
+    public void SetSelected(bool on)
+    {
+        selected = on && !IsLocked;
+        if (rimCo != null) return;
+        glow.enabled = glowing || selected;
+        if (!selected && glowing)
+            glow.color = new Color(GlowColor.r, GlowColor.g, GlowColor.b, 0.3f);
     }
 
     public void Lock(bool instant = false)
@@ -128,6 +147,7 @@ public class PuzzlePiece : MonoBehaviour
 
         shadow.enabled = false;
         glowing = false;
+        selected = false;
         glow.enabled = false;
         dimmed = false;
         sr.color = Color.white;
@@ -286,6 +306,7 @@ public class PuzzlePiece : MonoBehaviour
     IEnumerator RimRoutine(float alpha, float duration)
     {
         glow.enabled = true;
+        glow.color = new Color(GlowColor.r, GlowColor.g, GlowColor.b, alpha);
         float t = 0f;
         while (t < 1f)
         {
@@ -295,7 +316,7 @@ public class PuzzlePiece : MonoBehaviour
             glow.color = c;
             yield return null;
         }
-        glow.enabled = glowing;
+        glow.enabled = glowing || selected;
         rimCo = null;
     }
 

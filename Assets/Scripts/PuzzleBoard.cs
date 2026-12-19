@@ -39,6 +39,8 @@ public class PuzzleBoard : MonoBehaviour
     [SerializeField] Color swirlTint = new Color(0.45f, 0.6f, 1f, 1f);
     [SerializeField] bool fitCameraToContent = true;
     [SerializeField] float cameraMargin = 0.6f;
+    [SerializeField] float frameAllowance = 0f;    // extra room around the canvas for a picture frame
+    [SerializeField] float hudTopReserve = 0f;     // extra room at the top for the HUD bar
 
     // ---------- State ----------
     public LevelData CurrentLevel { get; private set; }
@@ -60,6 +62,11 @@ public class PuzzleBoard : MonoBehaviour
     public event Action<Vector3> PaintDropEarned;             // every 3rd lock: spawn a paint drop here
     public event Action<List<PuzzlePiece>> SwirlHappened;     // Level 3 obstacle fired
     public event Action<LevelData> PuzzleCompleted;           // all pieces locked
+    public event Action BoardCleared;                         // board emptied (back to a menu)
+
+    public PieceSpawner Spawner => spawner;
+    public LevelData GetLevel(int index) =>
+        levels != null && index >= 0 && index < levels.Length ? levels[index] : null;
 
     Transform decorRoot;
     readonly List<SpriteRenderer> gridLines = new List<SpriteRenderer>();
@@ -114,6 +121,21 @@ public class PuzzleBoard : MonoBehaviour
     public void RestartLevel()
     {
         if (CurrentLevel != null) BuildLevel(CurrentLevel);
+    }
+
+    // Removes every piece and the canvas, for example when going back to the main menu
+    public void ClearBoard()
+    {
+        StopAllCoroutines();
+        peekCo = null;
+        spawner.Clear();
+        if (decorRoot) Destroy(decorRoot.gameObject);
+        decorRoot = null;
+        gridLines.Clear();
+        CurrentLevel = null;
+        CurrentLevelIndex = -1;
+        LockedCount = 0;
+        BoardCleared?.Invoke();
     }
 
     void BuildLevel(LevelData data)
@@ -172,11 +194,13 @@ public class PuzzleBoard : MonoBehaviour
         if (!fitCameraToContent || cam == null || !cam.orthographic) return;
 
         Rect b = spawner.BoardRect;
+        b.xMin -= frameAllowance; b.xMax += frameAllowance;
+        b.yMin -= frameAllowance; b.yMax += frameAllowance;
         Rect t = spawner.TrayArea;
         float xMin = Mathf.Min(b.xMin, t.xMin) - cameraMargin;
         float xMax = Mathf.Max(b.xMax, t.xMax) + cameraMargin;
         float yMin = Mathf.Min(b.yMin, t.yMin) - cameraMargin;
-        float yMax = Mathf.Max(b.yMax, t.yMax) + cameraMargin;
+        float yMax = Mathf.Max(b.yMax, t.yMax) + cameraMargin + hudTopReserve;
 
         float w = xMax - xMin;
         float h = yMax - yMin;
