@@ -2,6 +2,17 @@
 
 A calm 2D jigsaw puzzle game in Unity. The player is the Restorer, putting three Van Gogh paintings back together one piece at a time: Sunflowers, The Bedroom and The Starry Night. Each finished painting unlocks a memory from Vincent's life. There is no timer and no losing.
 
+## Download and play
+| Platform | Download |
+|---|---|
+| Android (8.0 or newer) | [**VincentsCanvas-Android.apk**](https://github.com/Haidermushtaq/vincents-canvas/releases/latest/download/VincentsCanvas-Android.apk) |
+| Mac | [**VincentsCanvas-Mac.zip**](https://github.com/Haidermushtaq/vincents-canvas/releases/latest/download/VincentsCanvas-Mac.zip) |
+
+All versions are on the [Releases page](https://github.com/Haidermushtaq/vincents-canvas/releases).
+
+- **Android:** open the link on your phone, then tap the downloaded file. Allow "Install unknown apps" for your browser or files app when Android asks. On a phone: drag pieces with one finger, tap a piece to select it, and use the Rotate button to turn it.
+- **Mac:** unzip, move **Vincents Canvas.app** to Applications, then right-click it and choose **Open** the first time (the app is not notarized by Apple).
+
 ## Required Unity version
 **6000.6.7f1** (Unity 6). Install this exact editor version through Unity Hub.
 
@@ -39,6 +50,7 @@ Stars: 3 with no hints, 2 with one or two hints, 1 with more. Progress, stars an
 ## Building
 - **Vincent's Canvas > Build Mac App** makes `Builds/Mac/Vincents Canvas.app`.
 - **Vincent's Canvas > Build WebGL** makes a browser version in `Builds/WebGL`.
+- **Vincent's Canvas > Build Android APK** makes `Builds/Android/VincentsCanvas.apk`. Needs the "Android Build Support" module (with SDK & NDK Tools and OpenJDK), added in Unity Hub under Installs.
 - A Windows build needs the "Windows Build Support (Mono)" module, added in Unity Hub under Installs.
 
 The `Builds` folder is not committed to git.
