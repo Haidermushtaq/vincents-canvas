@@ -13,6 +13,15 @@ All versions are on the [Releases page](https://github.com/Haidermushtaq/vincent
 - **Android:** open the link on your phone, then tap the downloaded file. Allow "Install unknown apps" for your browser or files app when Android asks. On a phone: drag pieces with one finger, tap a piece to select it, and use the Rotate button to turn it.
 - **Mac:** unzip, move **Vincents Canvas.app** to Applications, then right-click it and choose **Open** the first time (the app is not notarized by Apple).
 
+## Screenshots
+![Main menu](Docs/Screenshots/01_main_menu.jpg)
+
+| Choose a room | Restoring Sunflowers |
+|---|---|
+| ![Choose a room](Docs/Screenshots/02_choose_room.jpg) | ![Level 1 in progress, with a paint drop to collect](Docs/Screenshots/03_level1_playing.jpg) |
+| **Painting restored** | **The Bedroom: pieces arrive turned** |
+| ![Level complete with stars and a fact about the painting](Docs/Screenshots/04_level1_complete.jpg) | ![Level 2 with rotated pieces](Docs/Screenshots/05_level2_rotation.jpg) |
+
 ## Required Unity version
 **6000.6.7f1** (Unity 6). Install this exact editor version through Unity Hub.
 
