@@ -74,7 +74,8 @@ The `Builds` folder is not committed to git.
 | `Assets/Art` | Gallery rooms, gold frame, UI panels, buttons, icons, effects |
 | `Assets/Audio` | Two music loops and the sound effects |
 | `Assets/Fonts` | Caveat and Patrick Hand (SIL Open Font License) |
-| `Assets/Scenes` | `Game` (the real game) and `PuzzleTest` (puzzle-only test scene) |
+| `Assets/Scenes` | `Game`, the only scene |
+| `Docs/Screenshots` | Screenshots used in this README |
 
 ### Scripts
 | Script | Job |
@@ -82,7 +83,7 @@ The `Builds` folder is not committed to git.
 | `PuzzleBoard` | Loads levels, checks placements, locks pieces, the Swirl, win check, hints, save data |
 | `PieceSpawner` | Cuts the painting into pieces and scatters them in the tray |
 | `PuzzlePiece` | One piece: shadow, glow, rotation, animations |
-| `PieceInteraction` | Mouse and keyboard controls (new Input System) |
+| `PieceInteraction` | Mouse, keyboard and touch controls (new Input System) |
 | `GameManager` | Screens, starting and finishing levels, unlocking rooms, stars, autosave |
 | `UIManager` | All menus and the HUD (objects under `Canvas` in the Game scene) |
 | `HintSystem` | Paint drops, the palette counter and the Peek hint |
