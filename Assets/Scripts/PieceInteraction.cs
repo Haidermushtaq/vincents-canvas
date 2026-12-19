@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
-// Mouse and keyboard controls for the pieces (new Input System).
+// Mouse, keyboard and touch controls for the pieces (new Input System).
+//   Touch (Android):     drag a piece with one finger, tap to select, turn it with the Rotate button
 //   Left click / drag:   select a piece and move it. The selected piece gets a white outline.
 //   Right-click a piece: select that piece and turn it 90 degrees
 //   R or mouse wheel:    turn the selected (or held) piece
@@ -37,7 +39,25 @@ public class PieceInteraction : MonoBehaviour
     void Update()
     {
         var mouse = Mouse.current;
-        if (mouse == null || board == null || cam == null) return;
+        var touch = Touchscreen.current;
+        if ((mouse == null && touch == null) || board == null || cam == null) return;
+
+        // One pointer for both: the first finger on a touch screen, otherwise the mouse
+        bool usingTouch = touch != null && (touch.primaryTouch.press.isPressed || touch.primaryTouch.press.wasReleasedThisFrame || mouse == null);
+        bool pressedThisFrame, isPressed;
+        Vector2 screen;
+        if (usingTouch)
+        {
+            pressedThisFrame = touch.primaryTouch.press.wasPressedThisFrame;
+            isPressed = touch.primaryTouch.press.isPressed;
+            screen = touch.primaryTouch.position.ReadValue();
+        }
+        else
+        {
+            pressedThisFrame = mouse.leftButton.wasPressedThisFrame;
+            isPressed = mouse.leftButton.isPressed;
+            screen = mouse.position.ReadValue();
+        }
 
         if (!held) held = null;                         // piece was destroyed (level reloaded)
         if (!selected) selected = null;
@@ -49,17 +69,17 @@ public class PieceInteraction : MonoBehaviour
             return;
         }
 
-        Vector3 world = MouseWorld(mouse);
-        bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+        Vector3 world = ScreenToWorld(screen);
+        bool overUI = pressedThisFrame && IsOverUI(screen);
 
         if (held == null)
         {
-            if (mouse.leftButton.wasPressedThisFrame && !overUI)
+            if (pressedThisFrame && !overUI)
             {
                 if (ClickInterceptor != null && ClickInterceptor(world)) return;
                 PickUp(world);
             }
-            else if (mouse.rightButton.wasPressedThisFrame && !overUI && board.RotationEnabled)
+            else if (!usingTouch && mouse.rightButton.wasPressedThisFrame && !IsOverUI(screen) && board.RotationEnabled)
             {
                 // right-click turns exactly the piece under the mouse
                 var piece = board.PieceAt(world);
@@ -81,11 +101,11 @@ public class PieceInteraction : MonoBehaviour
 
         if (board.RotationEnabled)
         {
-            if (mouse.rightButton.wasPressedThisFrame) Rotate(held, -1);
+            if (mouse != null && mouse.rightButton.wasPressedThisFrame) Rotate(held, -1);
             else HandleKeyAndWheel(mouse, held);
         }
 
-        if (!mouse.leftButton.isPressed) Drop();
+        if (!isPressed) Drop();
     }
 
     void PickUp(Vector3 world)
@@ -142,6 +162,7 @@ public class PieceInteraction : MonoBehaviour
             return;
         }
 
+        if (mouse == null) return;
         float scroll = mouse.scroll.ReadValue().y;
         if (Mathf.Abs(scroll) > 0.01f && Time.unscaledTime >= nextScrollTime)
         {
@@ -165,9 +186,20 @@ public class PieceInteraction : MonoBehaviour
         if (selected) selected.SetSelected(true);
     }
 
-    Vector3 MouseWorld(Mouse mouse)
+    static readonly List<RaycastResult> uiHits = new List<RaycastResult>();
+
+    // Works for touches too (IsPointerOverGameObject() alone only knows about the mouse)
+    static bool IsOverUI(Vector2 screen)
     {
-        Vector2 screen = mouse.position.ReadValue();
+        var es = EventSystem.current;
+        if (es == null) return false;
+        uiHits.Clear();
+        es.RaycastAll(new PointerEventData(es) { position = screen }, uiHits);
+        return uiHits.Count > 0;
+    }
+
+    Vector3 ScreenToWorld(Vector2 screen)
+    {
         Vector3 w = cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -cam.transform.position.z));
         w.z = 0f;
         return w;
