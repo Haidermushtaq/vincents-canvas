@@ -10,6 +10,7 @@
 ![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20macOS-23395b)
 ![Unity](https://img.shields.io/badge/Unity-6000.6.7f1-222?logo=unity)
 ![C#](https://img.shields.io/badge/C%23-.NET-512bd4)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2e7d32)](LICENSE)
 
 [**Download for Android**](https://github.com/Haidermushtaq/vincents-canvas/releases/latest/download/VincentsCanvas-Android.apk) · [**Download for Mac**](https://github.com/Haidermushtaq/vincents-canvas/releases/latest/download/VincentsCanvas-Mac.zip) · [All releases](https://github.com/Haidermushtaq/vincents-canvas/releases)
 
@@ -133,3 +134,7 @@ Assets/
 - Fonts: **Caveat** and **Patrick Hand**, under the SIL Open Font License (license files in `Assets/Fonts`).
 - Gallery art, music and sound effects were made for this project.
 - Built with [Unity](https://unity.com).
+
+## License
+
+The game's code and original assets are released under the [MIT License](LICENSE). Third-party material keeps its own terms: the Van Gogh paintings are in the public domain, and the fonts are under the SIL Open Font License.
