@@ -10,6 +10,10 @@ public class LevelData : ScriptableObject
     public string paintingTitle;
     [TextArea(3, 6)] public string factText;     // for the fact card (UI side)
 
+    [Header("Story")]
+    public string roomName;                       // e.g. "The Sunflower Room"
+    [TextArea(2, 4)] public string memoryText;    // the memory of Vincent unlocked by this painting
+
     [Header("Grid")]
     [Min(2)] public int gridSize = 3;             // 3 = 3x3, 4 = 4x4, 5 = 5x5
 

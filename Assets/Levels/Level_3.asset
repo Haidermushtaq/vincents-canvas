@@ -12,9 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 52c7f4b2c2774499980f04cddd5ff147, type: 3}
   m_Name: Level_3
   m_EditorClassIdentifier: Assembly-CSharp::LevelData
-  painting: {fileID: 2800000, guid: cbe9d19c200eb401eac4537738da81ab, type: 3}
-  paintingTitle: The Starry Night (test image)
-  factText: 
+  painting: {fileID: 2800000, guid: 017389f8778d54f13bf9821b9e058a02, type: 3}
+  paintingTitle: The Starry Night
+  factText: Van Gogh painted The Starry Night in June 1889 at Saint-Remy-de-Provence, showing the view from his window before sunrise. It is now in the Museum of Modern Art in New York.
+  roomName: The Night Sky Room
+  memoryText: 'Memory unlocked: the night sky he watched from his window at Saint-Remy.'
   gridSize: 5
   rotationEnabled: 1
   edgeGlow: 0

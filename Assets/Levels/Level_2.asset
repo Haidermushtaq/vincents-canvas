@@ -12,9 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 52c7f4b2c2774499980f04cddd5ff147, type: 3}
   m_Name: Level_2
   m_EditorClassIdentifier: Assembly-CSharp::LevelData
-  painting: {fileID: 2800000, guid: cbe9d19c200eb401eac4537738da81ab, type: 3}
-  paintingTitle: The Bedroom (test image)
-  factText: 
+  painting: {fileID: 2800000, guid: 30e1b1615bdef4d33bf5c514cc8eec8b, type: 3}
+  paintingTitle: The Bedroom
+  factText: This is Van Gogh's own bedroom in the Yellow House in Arles, painted in October 1888. He liked it so much that he painted three versions. This one is in the Van Gogh Museum in Amsterdam.
+  roomName: The Yellow House Room
+  memoryText: 'Memory unlocked: his small bedroom in the Yellow House.'
   gridSize: 4
   rotationEnabled: 1
   edgeGlow: 0

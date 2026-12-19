@@ -12,9 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 52c7f4b2c2774499980f04cddd5ff147, type: 3}
   m_Name: Level_1
   m_EditorClassIdentifier: Assembly-CSharp::LevelData
-  painting: {fileID: 2800000, guid: cbe9d19c200eb401eac4537738da81ab, type: 3}
-  paintingTitle: Sunflowers (test image)
-  factText: 
+  painting: {fileID: 2800000, guid: 41c45b9d220744455a11546a358f8fa2, type: 3}
+  paintingTitle: Sunflowers
+  factText: Van Gogh painted Sunflowers in Arles in August 1888 to decorate the room of his friend, the painter Paul Gauguin. He made several versions. This one hangs in the National Gallery in London.
+  roomName: The Sunflower Room
+  memoryText: 'Memory unlocked: Vincent''s love of sunflowers in sunny Arles.'
   gridSize: 3
   rotationEnabled: 0
   edgeGlow: 1
