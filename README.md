@@ -14,7 +14,7 @@
 
 [**Download for Windows**](https://github.com/Haidermushtaq/vincents-canvas/releases/latest/download/VincentsCanvas-Windows.zip) · [**Download for Android**](https://github.com/Haidermushtaq/vincents-canvas/releases/latest/download/VincentsCanvas-Android.apk) · [**Download for Mac**](https://github.com/Haidermushtaq/vincents-canvas/releases/latest/download/VincentsCanvas-Mac.zip) · [All releases](https://github.com/Haidermushtaq/vincents-canvas/releases)
 
-<img src="Docs/Screenshots/01_main_menu.jpg" width="820" alt="Main menu">
+<img src="Docs/Screenshots/01_main_menu_v1.1.jpg" width="820" alt="Main menu">
 
 </div>
 
