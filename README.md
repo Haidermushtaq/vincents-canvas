@@ -7,12 +7,12 @@
 **A calm jigsaw puzzle journey through the paintings of Vincent van Gogh.**
 
 [![Latest release](https://img.shields.io/github/v/release/Haidermushtaq/vincents-canvas?label=release&color=e8c46a)](https://github.com/Haidermushtaq/vincents-canvas/releases/latest)
-![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20macOS-23395b)
+![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20Android%20%7C%20macOS-23395b)
 ![Unity](https://img.shields.io/badge/Unity-6000.6.7f1-222?logo=unity)
 ![C#](https://img.shields.io/badge/C%23-.NET-512bd4)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2e7d32)](LICENSE)
 
-[**Download for Android**](https://github.com/Haidermushtaq/vincents-canvas/releases/latest/download/VincentsCanvas-Android.apk) · [**Download for Mac**](https://github.com/Haidermushtaq/vincents-canvas/releases/latest/download/VincentsCanvas-Mac.zip) · [All releases](https://github.com/Haidermushtaq/vincents-canvas/releases)
+[**Download for Windows**](https://github.com/Haidermushtaq/vincents-canvas/releases/latest/download/VincentsCanvas-Windows.zip) · [**Download for Android**](https://github.com/Haidermushtaq/vincents-canvas/releases/latest/download/VincentsCanvas-Android.apk) · [**Download for Mac**](https://github.com/Haidermushtaq/vincents-canvas/releases/latest/download/VincentsCanvas-Mac.zip) · [All releases](https://github.com/Haidermushtaq/vincents-canvas/releases)
 
 <img src="Docs/Screenshots/01_main_menu.jpg" width="820" alt="Main menu">
 
@@ -68,6 +68,7 @@ Stars depend only on hints: three for none, two for one or two, one for more.
 
 | Platform | Steps |
 |---|---|
+| **Windows** 10/11 (64-bit) | Download [`VincentsCanvas-Windows.zip`](https://github.com/Haidermushtaq/vincents-canvas/releases/latest/download/VincentsCanvas-Windows.zip), extract it and run `VincentsCanvas.exe`. If Windows SmartScreen appears, choose **More info → Run anyway** (the game is not code-signed). |
 | **Android** 8.0+ (64-bit) | Download [`VincentsCanvas-Android.apk`](https://github.com/Haidermushtaq/vincents-canvas/releases/latest/download/VincentsCanvas-Android.apk) on your phone and open it. Allow *Install unknown apps* when Android asks. |
 | **macOS** | Download [`VincentsCanvas-Mac.zip`](https://github.com/Haidermushtaq/vincents-canvas/releases/latest/download/VincentsCanvas-Mac.zip), unzip it and move the app to Applications. The app is not notarized, so the first time right-click it and choose **Open**. |
 
@@ -84,6 +85,7 @@ Open the folder in Unity Hub and open `Assets/Scenes/Game.unity`. Builds are mad
 
 | Menu item | Output | Unity module needed |
 |---|---|---|
+| Build Windows App | `Builds/Windows/VincentsCanvas.exe` | Windows Build Support (Mono) |
 | Build Mac App | `Builds/Mac/Vincents Canvas.app` | Mac Build Support |
 | Build Android APK | `Builds/Android/VincentsCanvas.apk` | Android Build Support (with SDK, NDK and OpenJDK) |
 | Build WebGL | `Builds/WebGL` | WebGL Build Support |
