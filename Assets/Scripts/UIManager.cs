@@ -1,9 +1,12 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
 
-// All the screens: main menu, how to play, credits, level select, HUD, pause, fact card and final screen.
+// All the screens: main menu, how to play, credits, settings, level select, HUD, pause, fact card,
+// final screen and the Yes / Cancel confirmation dialog.
 // The screens are real objects under the Canvas in the Hierarchy, so you can move and restyle them.
 // Buttons call the public On... methods below (see each Button's On Click list in the Inspector).
 public class UIManager : MonoBehaviour
@@ -54,7 +57,22 @@ public class UIManager : MonoBehaviour
     [SerializeField] Image[] finalThumbs;
 
     [Header("Pause")]
-    [SerializeField] Text soundLabel;
+    [SerializeField] Text soundLabel;           // older scenes only; the pause menu now opens Settings
+
+    [Header("Settings")]
+    [SerializeField] GameObject settings;
+    [SerializeField] Slider musicSlider;
+    [SerializeField] Slider sfxSlider;
+    [SerializeField] GameObject fullscreenButton;
+    [SerializeField] Text fullscreenLabel;
+
+    [Header("Confirm dialog")]
+    [SerializeField] GameObject confirm;
+    [SerializeField] Text confirmText;
+    [SerializeField] Text confirmYesLabel;
+
+    [Header("Main menu")]
+    [SerializeField] Text versionText;
 
     [Header("Sprites")]
     [SerializeField] Sprite starFull;
@@ -62,6 +80,49 @@ public class UIManager : MonoBehaviour
 
     readonly Dictionary<Texture2D, Sprite> thumbCache = new Dictionary<Texture2D, Sprite>();
     Coroutine toastCo, starsCo;
+    Action pendingConfirm;
+
+    // True on phones and tablets: instructions then say "tap" and leave out keyboard keys
+    public static bool IsTouch => Application.isMobilePlatform || (Touchscreen.current != null && Mouse.current == null);
+    public static string Tap => IsTouch ? "Tap" : "Click";
+    static bool IsDesktop => Application.platform == RuntimePlatform.WindowsPlayer || Application.platform == RuntimePlatform.OSXPlayer
+                          || Application.platform == RuntimePlatform.LinuxPlayer || Application.isEditor;
+
+    void Awake()
+    {
+        if (versionText) versionText.text = "v" + Application.version;
+        if (settings) settings.SetActive(false);
+        if (confirm) confirm.SetActive(false);
+
+        // There is nothing to quit to in a browser
+        if (Application.platform == RuntimePlatform.WebGLPlayer && mainMenu)
+        {
+            var quit = mainMenu.transform.Find("QuitButton");
+            if (quit) quit.gameObject.SetActive(false);
+        }
+
+        if (IsTouch) UseTouchWording();
+    }
+
+    // Phones: no keyboard keys or mouse words in the help and the HUD
+    void UseTouchWording()
+    {
+        var body = howTo ? howTo.transform.Find("Panel/Body")?.GetComponent<Text>() : null;
+        if (body)
+            body.text =
+                "•  Drag a piece from the tray onto the canvas.\n" +
+                "•  A piece locks only in its own spot AND the right way up. A wrong drop just bounces back.\n" +
+                "•  Levels 2 and 3: tap a piece to select it (white outline), then press Rotate to turn it.\n" +
+                "•  Every 3rd piece you place leaves a paint drop. Tap it to collect it.\n" +
+                "•  Stuck? Tap the palette to spend a drop on a hint.\n" +
+                "•  Level 3: the Swirl turns some tray pieces after every 5 pieces you place.\n" +
+                "•  No timer and no losing. Your progress saves automatically.\n" +
+                "•  Stars: 3 with no hints, 2 with one or two hints, 1 with more.";
+        var rotateLabel = rotateButton ? rotateButton.GetComponentInChildren<Text>() : null;
+        if (rotateLabel) rotateLabel.text = "Rotate";
+        var key = paletteIcon ? paletteIcon.parent.Find("Key") : null;
+        if (key) key.gameObject.SetActive(false);
+    }
 
     // ======================= Showing screens =======================
 
@@ -109,10 +170,11 @@ public class UIManager : MonoBehaviour
         hudLevelTitle.text = $"Level {index + 1}  ·  {level.paintingTitle}";
         hudRoomName.text = level.roomName;
         if (rotateButton) rotateButton.SetActive(level.rotationEnabled);
+        string turn = IsTouch ? "Tap a piece, then press Rotate." : "Click a piece, then turn it with R, right-click, the wheel or Rotate.";
         hudTip.text = level.swirlEnabled
-            ? "Click a piece, then turn it with R, right-click, the wheel or Rotate. Watch out for the Swirl!"
+            ? turn + " Watch out for the Swirl!"
             : level.rotationEnabled
-                ? "Some pieces arrive turned. Click a piece, then turn it with R, right-click, the wheel or Rotate."
+                ? "Some pieces arrive turned. " + turn
                 : "Drag pieces onto the canvas. Glowing pieces belong on the edges.";
     }
 
@@ -230,14 +292,14 @@ public class UIManager : MonoBehaviour
     public void OnHowTo() { Click(); ShowOnly(mainMenu, howTo); }
     public void OnCredits() { Click(); ShowOnly(mainMenu, credits); }
     public void OnCloseOverlay() { Click(); ShowOnly(mainMenu); }
-    public void OnQuit() { Click(); game.QuitGame(); }
+    public void OnQuit() { Click(); Ask("Quit the game?\nYour progress is saved.", "Quit", game.QuitGame); }
     public void OnLevelCard(int index) { Click(); game.StartLevel(index); }
     public void OnBackToMenu() { Click(); game.OpenMainMenu(); }
     public void OnHint() { game.UseHint(); }
     public void OnRotate() { game.RotateSelected(); }
     public void OnPause() { Click(); game.Pause(); }
     public void OnResume() { Click(); game.Resume(); }
-    public void OnRestart() { Click(); game.RestartLevel(); }
+    public void OnRestart() { Click(); Ask("Restart this painting?\nThe placed pieces go back to the tray.", "Restart", game.RestartLevel); }
     public void OnLevelSelect() { Click(); game.OpenLevelSelect(); }
     public void OnToggleSound()
     {
@@ -247,5 +309,96 @@ public class UIManager : MonoBehaviour
     }
     public void OnFactNext() { Click(); game.NextAfterComplete(); }
 
-    public bool IsOverlayOpen => (howTo && howTo.activeSelf) || (credits && credits.activeSelf);
+    public bool IsOverlayOpen => (howTo && howTo.activeSelf) || (credits && credits.activeSelf)
+                              || (settings && settings.activeSelf) || (confirm && confirm.activeSelf);
+
+    // Esc / Android back: closes the top-most dialog. Returns false when nothing was open.
+    public bool CloseTopOverlay()
+    {
+        if (confirm && confirm.activeSelf) { OnConfirmNo(); return true; }
+        if (settings && settings.activeSelf) { OnCloseSettings(); return true; }
+        if ((howTo && howTo.activeSelf) || (credits && credits.activeSelf)) { OnCloseOverlay(); return true; }
+        return false;
+    }
+
+    // ======================= Settings =======================
+
+    public void OnSettings()
+    {
+        Click();
+        if (!settings) return;
+        if (musicSlider && audioManager) musicSlider.SetValueWithoutNotify(audioManager.MusicLevel);
+        if (sfxSlider && audioManager) sfxSlider.SetValueWithoutNotify(audioManager.SfxLevel);
+        if (fullscreenButton) fullscreenButton.SetActive(IsDesktop);
+        UpdateFullscreenLabel(Screen.fullScreen);
+        settings.SetActive(true);
+        settings.transform.SetAsLastSibling();
+        if (confirm) confirm.transform.SetAsLastSibling();
+    }
+
+    public void OnCloseSettings() { Click(); if (settings) settings.SetActive(false); }
+    public void OnMusicVolume(float value) { if (audioManager) audioManager.SetMusicLevel(value); }
+    public void OnSfxVolume(float value) { if (audioManager) audioManager.SetSfxLevel(value); }
+
+    public void OnToggleFullscreen()
+    {
+        Click();
+        bool goFull = !Screen.fullScreen;
+        if (goFull)
+        {
+            var r = Screen.currentResolution;
+            Screen.SetResolution(r.width, r.height, FullScreenMode.FullScreenWindow);
+        }
+        else
+        {
+            var r = Screen.currentResolution;
+            int w = Mathf.RoundToInt(r.width * 0.75f), h = Mathf.RoundToInt(w * 9f / 16f);
+            Screen.SetResolution(w, h, FullScreenMode.Windowed);
+        }
+        UpdateFullscreenLabel(goFull);
+    }
+
+    void UpdateFullscreenLabel(bool on)
+    {
+        if (fullscreenLabel) fullscreenLabel.text = on ? "Fullscreen: On" : "Fullscreen: Off";
+    }
+
+    public void OnResetProgress()
+    {
+        Click();
+        Ask("Reset all progress?\nUnlocked rooms and stars will be cleared.", "Reset", () =>
+        {
+            SaveSystem.ResetAll();
+            if (levelSelect && levelSelect.activeSelf) ShowLevelSelect();
+            Toast("Progress reset.", 2f);
+        });
+    }
+
+    // ======================= Confirm dialog =======================
+
+    public void Ask(string message, string yesLabel, Action onYes)
+    {
+        if (!confirm) { onYes?.Invoke(); return; }   // scenes without the dialog just do it
+        pendingConfirm = onYes;
+        if (confirmText) confirmText.text = message;
+        if (confirmYesLabel) confirmYesLabel.text = yesLabel;
+        confirm.SetActive(true);
+        confirm.transform.SetAsLastSibling();
+    }
+
+    public void OnConfirmYes()
+    {
+        Click();
+        var action = pendingConfirm;
+        pendingConfirm = null;
+        if (confirm) confirm.SetActive(false);
+        action?.Invoke();
+    }
+
+    public void OnConfirmNo()
+    {
+        Click();
+        pendingConfirm = null;
+        if (confirm) confirm.SetActive(false);
+    }
 }

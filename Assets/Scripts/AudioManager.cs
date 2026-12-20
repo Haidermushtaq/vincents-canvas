@@ -32,14 +32,34 @@ public class AudioManager : MonoBehaviour
     [SerializeField, Range(0f, 1f)] float sfxVolume = 0.9f;
 
     public bool SoundOn { get; private set; } = true;
+    public float MusicLevel { get; private set; } = 1f;   // player setting, 0 to 1
+    public float SfxLevel { get; private set; } = 1f;     // player setting, 0 to 1
+    float TargetMusicVolume => musicVolume * MusicLevel;
     Coroutine fadeCo;
 
     void Awake()
     {
-        SoundOn = SaveSystem.SoundOn;
+        // Older saves only had Sound On/Off: turn that into the volume sliders
+        if (!SaveSystem.SoundOn) { SaveSystem.MusicLevel = 0f; SaveSystem.SfxLevel = 0f; SaveSystem.SoundOn = true; }
+        SoundOn = true;
+        MusicLevel = SaveSystem.MusicLevel;
+        SfxLevel = SaveSystem.SfxLevel;
         musicSource.loop = true;
         musicSource.volume = 0f;
         ApplyMute();
+    }
+
+    public void SetMusicLevel(float level)
+    {
+        MusicLevel = Mathf.Clamp01(level);
+        SaveSystem.MusicLevel = MusicLevel;
+        if (fadeCo == null) musicSource.volume = TargetMusicVolume;
+    }
+
+    public void SetSfxLevel(float level)
+    {
+        SfxLevel = Mathf.Clamp01(level);
+        SaveSystem.SfxLevel = SfxLevel;
     }
 
     void OnEnable()
@@ -83,7 +103,7 @@ public class AudioManager : MonoBehaviour
 
     public void Play(AudioClip clip, float volume = 1f)
     {
-        if (clip != null && SoundOn) sfxSource.PlayOneShot(clip, volume * sfxVolume);
+        if (clip != null && SoundOn && SfxLevel > 0f) sfxSource.PlayOneShot(clip, volume * sfxVolume * SfxLevel);
     }
 
     public void PlayGalleryMusic() => PlayMusic(galleryMusic);
@@ -102,14 +122,14 @@ public class AudioManager : MonoBehaviour
     {
         while (musicSource.isPlaying && musicSource.volume > 0.01f)
         {
-            musicSource.volume -= Time.unscaledDeltaTime * musicVolume * 2f;
+            musicSource.volume -= Time.unscaledDeltaTime * Mathf.Max(0.05f, musicVolume) * 2f;
             yield return null;
         }
         musicSource.clip = clip;
         musicSource.Play();
-        while (musicSource.volume < musicVolume)
+        while (musicSource.volume < TargetMusicVolume)
         {
-            musicSource.volume = Mathf.Min(musicVolume, musicSource.volume + Time.unscaledDeltaTime * musicVolume);
+            musicSource.volume = Mathf.Min(TargetMusicVolume, musicSource.volume + Time.unscaledDeltaTime * musicVolume);
             yield return null;
         }
         fadeCo = null;

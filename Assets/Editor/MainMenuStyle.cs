@@ -1,12 +1,11 @@
 using UnityEditor;
-using UnityEditor.Events;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 
 // Editor helper: menu "Vincent's Canvas > Apply Main Menu Style".
 // Gives the main menu its painted look: the gallery wall with gold and blue swirls,
-// a gilded parchment panel and gold-framed painted buttons (Play, How to Play, Credits, Quit).
+// a gilded parchment panel and gold-framed painted buttons (Play, How to Play, Quit).
 // Only the MainMenu objects are touched, so the rest of the Game scene keeps any hand edits.
 // Build Game Scene calls this too, so a rebuilt scene keeps the same style.
 public static class MainMenuStyle
@@ -74,32 +73,17 @@ public static class MainMenuStyle
         {
             story.sprite = Load(PanelSprite);
             story.type = Image.Type.Simple;
-            Place(story.rectTransform, new Vector2(0, 72), 1000f, story.sprite);
+            Place(story.rectTransform, new Vector2(0, 66), 1050f, story.sprite);
             var text = story.transform.Find("StoryText")?.GetComponent<Text>();
             if (text != null) { text.color = Ink; text.rectTransform.sizeDelta = new Vector2(920, 150); }
         }
 
-        // Buttons: gold frames, painted yellow / blue fills
-        EnsureCreditsButton(menu, canvas.GetComponent<UIManager>());
-        StyleButton(menu, "PlayButton", YellowButton, new Vector2(0, -92), 440f, Ink, 48);
-        StyleButton(menu, "HowToButton", BlueButton, new Vector2(0, -200), 430f, Cream, 39);
-        StyleButton(menu, "CreditsButton", BlueButton, new Vector2(0, -297), 430f, Cream, 39);
-        StyleButton(menu, "QuitButton", BlueButton, new Vector2(0, -394), 430f, Cream, 39);
-    }
-
-    // Recreates the Credits button (opens the team and asset credits) if it is missing
-    static void EnsureCreditsButton(Transform menu, UIManager ui)
-    {
-        if (menu.Find("CreditsButton") != null) return;
-        var howTo = menu.Find("HowToButton");
-        var go = Object.Instantiate(howTo.gameObject, menu);
-        go.name = "CreditsButton";
-        go.transform.SetSiblingIndex(howTo.GetSiblingIndex() + 1);
-        var b = go.GetComponent<Button>();
-        b.onClick = new Button.ButtonClickedEvent();
-        if (ui != null) UnityEventTools.AddPersistentListener(b.onClick, ui.OnCredits);
-        var label = go.transform.Find("Label")?.GetComponent<Text>();
-        if (label != null) label.text = "Credits";
+        // Buttons: gold frames, painted yellow / blue fills. The menu has no Credits button.
+        StyleButton(menu, "PlayButton", YellowButton, new Vector2(0, -114), 480f, Ink, 52);
+        StyleButton(menu, "HowToButton", BlueButton, new Vector2(0, -230), 466f, Cream, 42);
+        StyleButton(menu, "QuitButton", BlueButton, new Vector2(0, -338), 466f, Cream, 42);
+        var creditsButton = menu.Find("CreditsButton");
+        if (creditsButton != null) Object.DestroyImmediate(creditsButton.gameObject);
     }
 
     static void StyleButton(Transform menu, string name, string spritePath, Vector2 pos, float width, Color labelColor, int fontSize)

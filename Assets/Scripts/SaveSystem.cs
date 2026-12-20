@@ -2,13 +2,15 @@ using System;
 using UnityEngine;
 
 // Everything the game remembers between sessions, stored in PlayerPrefs:
-// which rooms are unlocked, the best star rating per room, the half-finished puzzle and the sound setting.
+// which rooms are unlocked, the best star rating per room, the half-finished puzzle and the audio settings.
 public static class SaveSystem
 {
     const string UnlockedKey = "vc_unlocked";
     const string StarsKey = "vc_stars_";
     const string ProgressKey = "vc_progress";
     const string SoundKey = "vc_sound";
+    const string MusicKey = "vc_music_level";
+    const string SfxKey = "vc_sfx_level";
 
     // A puzzle in progress: the board plus the paint drops and hints used so far
     [Serializable]
@@ -41,6 +43,19 @@ public static class SaveSystem
         set { PlayerPrefs.SetInt(SoundKey, value ? 1 : 0); PlayerPrefs.Save(); }
     }
 
+    // Player volume settings, 0 to 1
+    public static float MusicLevel
+    {
+        get => PlayerPrefs.GetFloat(MusicKey, 1f);
+        set { PlayerPrefs.SetFloat(MusicKey, Mathf.Clamp01(value)); PlayerPrefs.Save(); }
+    }
+
+    public static float SfxLevel
+    {
+        get => PlayerPrefs.GetFloat(SfxKey, 1f);
+        set { PlayerPrefs.SetFloat(SfxKey, Mathf.Clamp01(value)); PlayerPrefs.Save(); }
+    }
+
     public static void SaveProgress(Progress p)
     {
         PlayerPrefs.SetString(ProgressKey, JsonUtility.ToJson(p));
@@ -59,7 +74,7 @@ public static class SaveSystem
         PlayerPrefs.Save();
     }
 
-    // Wipes everything (used by the F9 key, handy before a demo)
+    // Wipes the player's progress: unlocked rooms, stars and the puzzle in progress (settings are kept)
     public static void ResetAll()
     {
         PlayerPrefs.DeleteKey(UnlockedKey);

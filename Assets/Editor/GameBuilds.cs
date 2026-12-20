@@ -9,6 +9,10 @@ public static class GameBuilds
 {
     static readonly string[] Scenes = { "Assets/Scenes/Game.unity" };
 
+    // Shown on the main menu and in the app stores' version fields. Raise both for each release.
+    const string Version = "1.1";
+    const int AndroidVersionCode = 2;
+
     [MenuItem("Vincent's Canvas/Build Mac App")]
     public static void BuildMac() => _ = Build(BuildTarget.StandaloneOSX, "Builds/Mac/Vincents Canvas.app");
 
@@ -54,6 +58,8 @@ public static class GameBuilds
 
     static bool Build(BuildTarget target, string path)
     {
+        PlayerSettings.bundleVersion = Version;
+        PlayerSettings.Android.bundleVersionCode = AndroidVersionCode;
         var options = new BuildPlayerOptions
         {
             scenes = Scenes,

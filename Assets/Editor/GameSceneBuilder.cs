@@ -407,6 +407,7 @@ public static class GameSceneBuilder
             s.gameObject.SetActive(false);
 
         MainMenuStyle.Apply();   // painted main menu: swirl background, gilded panel and buttons
+        AddPlayerComforts();     // settings, confirm dialog, safe area, version label
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene, ScenePath);
@@ -424,6 +425,164 @@ public static class GameSceneBuilder
 
         Selection.activeGameObject = systems;
         Debug.Log("[Vincent's Canvas] Game scene built: " + ScenePath + ". Press Play to start from the main menu.");
+    }
+
+    // ======================= Player comforts =======================
+    // Adds to the open Game scene (only if missing): a Settings screen (music and effects volume,
+    // fullscreen, reset progress), a Yes / Cancel confirmation dialog, a settings button and version
+    // label on the main menu, Settings in the pause menu, and safe-area handling for phones.
+
+    [MenuItem("Vincent's Canvas/Add Settings and Dialogs")]
+    public static void AddPlayerComfortsToGameScene()
+    {
+        var scene = EditorSceneManager.OpenScene(ScenePath);
+        AddPlayerComforts();
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        Debug.Log("[Vincent's Canvas] Settings and dialogs added.");
+    }
+
+    public static void AddPlayerComforts()
+    {
+        titleFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/Caveat.ttf");
+        bodyFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/PatrickHand-Regular.ttf");
+        panelSprite = LoadSprite("Assets/Art/UI/ui_panel.png");
+        yellowButton = LoadSprite("Assets/Art/UI/ui_button_yellow.png");
+        blueButton = LoadSprite("Assets/Art/UI/ui_button_blue.png");
+        foreach (var path in new[] { "Assets/Art/UI/icon_settings.png", "Assets/Art/UI/slider_track.png", "Assets/Art/UI/slider_fill.png", "Assets/Art/UI/slider_handle.png" })
+        {
+            var ti = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (ti == null) continue;
+            ti.textureType = TextureImporterType.Sprite;
+            ti.mipmapEnabled = false;
+            ti.alphaIsTransparency = true;
+            ti.wrapMode = TextureWrapMode.Clamp;
+            ti.spriteBorder = path.Contains("slider_track") || path.Contains("slider_fill") ? new Vector4(22, 0, 22, 0) : Vector4.zero;
+            ti.SaveAndReimport();
+        }
+
+        var canvasGo = GameObject.Find("Canvas");
+        var ui = canvasGo.GetComponent<UIManager>();
+        var c = canvasGo.transform;
+        var so = new SerializedObject(ui);
+
+        // ---- Settings screen ----
+        var settings = c.Find("Settings") as RectTransform;
+        if (settings == null)
+        {
+            settings = Overlay("Settings", c);
+            var panel = Panel("Panel", settings, Vector2.zero, new Vector2(820, 760));
+            Txt("Title", panel, "Settings", titleFont, 96, Blue, new Vector2(0, 285), new Vector2(700, 120), false);
+            Txt("MusicLabel", panel, "Music", bodyFont, 40, Ink, new Vector2(-200, 150), new Vector2(300, 60), false, TextAnchor.MiddleLeft);
+            var music = MakeSlider("MusicSlider", panel, new Vector2(110, 150), ui.OnMusicVolume);
+            Txt("SfxLabel", panel, "Sound effects", bodyFont, 40, Ink, new Vector2(-200, 50), new Vector2(300, 60), false, TextAnchor.MiddleLeft);
+            var sfx = MakeSlider("SfxSlider", panel, new Vector2(110, 50), ui.OnSfxVolume);
+            var full = Btn("FullscreenButton", panel, "Fullscreen: On", false, new Vector2(0, -60), new Vector2(520, 84), ui.OnToggleFullscreen);
+            Btn("ResetButton", panel, "Reset Progress", false, new Vector2(0, -160), new Vector2(520, 84), ui.OnResetProgress);
+            Btn("BackButton", panel, "Back", true, new Vector2(0, -280), new Vector2(360, 88), ui.OnCloseSettings);
+            settings.gameObject.SetActive(false);
+            Set(so, "settings", settings.gameObject);
+            Set(so, "musicSlider", music);
+            Set(so, "sfxSlider", sfx);
+            Set(so, "fullscreenButton", full.gameObject);
+            Set(so, "fullscreenLabel", full.GetComponentInChildren<Text>());
+        }
+
+        // ---- Confirmation dialog (always on top) ----
+        var confirm = c.Find("Confirm") as RectTransform;
+        if (confirm == null)
+        {
+            confirm = Overlay("Confirm", c);
+            var panel = Panel("Panel", confirm, Vector2.zero, new Vector2(860, 440));
+            var text = Txt("Message", panel, "Are you sure?", bodyFont, 40, Ink, new Vector2(0, 70), new Vector2(760, 180), false);
+            var yes = Btn("YesButton", panel, "Yes", true, new Vector2(-165, -125), new Vector2(290, 88), ui.OnConfirmYes);
+            Btn("NoButton", panel, "Cancel", false, new Vector2(165, -125), new Vector2(290, 88), ui.OnConfirmNo);
+            confirm.gameObject.SetActive(false);
+            Set(so, "confirm", confirm.gameObject);
+            Set(so, "confirmText", text);
+            Set(so, "confirmYesLabel", yes.GetComponentInChildren<Text>());
+        }
+        confirm.SetAsLastSibling();
+
+        // ---- Main menu: settings button (bottom left) and version label (bottom right) ----
+        var menu = c.Find("MainMenu");
+        if (menu.Find("SettingsButton") == null)
+        {
+            var icon = Img("SettingsButton", menu, LoadSprite("Assets/Art/UI/icon_settings.png"), Color.white, Vector2.zero, new Vector2(110, 110), false);
+            Anchor(icon.rectTransform, new Vector2(0, 0), new Vector2(50, 90));
+            var b = icon.gameObject.AddComponent<Button>();
+            var colors = b.colors; colors.highlightedColor = new Color(1f, 0.95f, 0.8f); colors.pressedColor = new Color(0.8f, 0.75f, 0.6f); b.colors = colors;
+            UnityEventTools.AddPersistentListener(b.onClick, ui.OnSettings);
+        }
+        if (menu.Find("Version") == null)
+        {
+            var v = Txt("Version", menu, "v1.0", bodyFont, 30, new Color(0.96f, 0.92f, 0.83f, 0.7f), Vector2.zero, new Vector2(240, 50), true, TextAnchor.MiddleRight);
+            v.rectTransform.anchorMin = v.rectTransform.anchorMax = new Vector2(1, 0);
+            v.rectTransform.pivot = new Vector2(1, 0.5f);
+            v.rectTransform.anchoredPosition = new Vector2(-40, 50);
+            Set(so, "versionText", v);
+        }
+
+        // ---- Pause menu: the Sound button becomes Settings ----
+        var sound = c.Find("Pause/Panel/SoundButton");
+        if (sound != null)
+        {
+            sound.name = "SettingsButton";
+            var b = sound.GetComponent<Button>();
+            b.onClick = new Button.ButtonClickedEvent();
+            UnityEventTools.AddPersistentListener(b.onClick, ui.OnSettings);
+            sound.GetComponentInChildren<Text>().text = "Settings";
+            Set(so, "soundLabel", null);
+        }
+
+        // ---- Phones: keep the HUD, level select and fact card out of notches ----
+        foreach (var name in new[] { "HUD", "LevelSelect", "FactCard" })
+        {
+            var t = c.Find(name);
+            if (t != null && t.GetComponent<SafeArea>() == null) t.gameObject.AddComponent<SafeArea>();
+        }
+
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    static Slider MakeSlider(string name, Transform parent, Vector2 pos, UnityAction<float> onChange)
+    {
+        var root = new GameObject(name, typeof(RectTransform));
+        root.transform.SetParent(parent, false);
+        var rt = (RectTransform)root.transform;
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = new Vector2(400, 46);
+
+        var track = Img("Background", root.transform, LoadSprite("Assets/Art/UI/slider_track.png"), Color.white, Vector2.zero, Vector2.zero, true);
+        Stretch(track.rectTransform, Vector2.zero);
+
+        var fillArea = new GameObject("Fill Area", typeof(RectTransform));
+        fillArea.transform.SetParent(root.transform, false);
+        Stretch((RectTransform)fillArea.transform, Vector2.zero);
+        var fill = Img("Fill", fillArea.transform, LoadSprite("Assets/Art/UI/slider_fill.png"), Color.white, Vector2.zero, Vector2.zero, true);
+        Stretch(fill.rectTransform, Vector2.zero);
+
+        var handleArea = new GameObject("Handle Slide Area", typeof(RectTransform));
+        handleArea.transform.SetParent(root.transform, false);
+        Stretch((RectTransform)handleArea.transform, new Vector2(28, 0));
+        var handle = Img("Handle", handleArea.transform, LoadSprite("Assets/Art/UI/slider_handle.png"), Color.white, Vector2.zero, new Vector2(64, 64), false);
+        handle.rectTransform.anchorMin = new Vector2(0, 0.5f);
+        handle.rectTransform.anchorMax = new Vector2(0, 0.5f);
+
+        var slider = root.AddComponent<Slider>();
+        slider.fillRect = fill.rectTransform;
+        slider.handleRect = handle.rectTransform;
+        slider.targetGraphic = handle;
+        slider.direction = Slider.Direction.LeftToRight;
+        slider.minValue = 0f; slider.maxValue = 1f; slider.value = 1f;
+        UnityEventTools.AddPersistentListener(slider.onValueChanged, onChange);
+        return slider;
+    }
+
+    static void Stretch(RectTransform rt, Vector2 inset)
+    {
+        rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+        rt.offsetMin = new Vector2(inset.x, inset.y); rt.offsetMax = new Vector2(-inset.x, -inset.y);
     }
 
     // ======================= Import settings =======================

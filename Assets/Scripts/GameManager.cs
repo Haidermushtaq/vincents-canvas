@@ -7,7 +7,7 @@ public enum GameState { MainMenu, LevelSelect, Playing, Paused, LevelComplete, F
 
 // Runs the whole game: which screen is showing, starting and finishing levels,
 // unlocking the next room, star ratings and saving progress automatically.
-//   Esc  pause / resume        H  use a paint drop for a hint        F9  reset all progress
+//   Esc / Android back  close a dialog, pause / resume, go back   H  use a paint drop for a hint
 public class GameManager : MonoBehaviour
 {
     [SerializeField] PuzzleBoard board;
@@ -54,6 +54,11 @@ public class GameManager : MonoBehaviour
     void Start()
     {
         if (cursorTexture != null) Cursor.SetCursor(cursorTexture, cursorHotspot, CursorMode.Auto);
+        if (Application.isMobilePlatform)
+        {
+            Application.targetFrameRate = 60;               // phones default to 30 fps; dragging feels smoother at 60
+            Screen.sleepTimeout = SleepTimeout.NeverSleep;  // don't dim the screen while the player is thinking
+        }
         hints.PaletteWorldPosition = ui.PaletteWorldPosition;
         OpenMainMenu();
     }
@@ -63,16 +68,20 @@ public class GameManager : MonoBehaviour
         var kb = Keyboard.current;
         if (kb == null) return;
 
+        // Esc on a computer, the back button on Android
         if (kb.escapeKey.wasPressedThisFrame)
         {
-            if (State == GameState.Playing) Pause();
+            if (ui.CloseTopOverlay()) { }
+            else if (State == GameState.Playing) Pause();
             else if (State == GameState.Paused) Resume();
-            else if (State == GameState.MainMenu && ui.IsOverlayOpen) ui.ShowMainMenu();
-            else if (State == GameState.LevelSelect) OpenMainMenu();
+            else if (State == GameState.LevelSelect || State == GameState.Final) OpenMainMenu();
+            else if (State == GameState.MainMenu) ui.OnQuit();
         }
 
-        if (kb.hKey.wasPressedThisFrame && State == GameState.Playing) UseHint();
+        if (kb.hKey.wasPressedThisFrame && State == GameState.Playing && !ui.IsOverlayOpen) UseHint();
 
+#if UNITY_EDITOR
+        // Editor-only shortcut: F9 resets all progress
         if (kb.f9Key.wasPressedThisFrame)
         {
             SaveSystem.ResetAll();
@@ -80,7 +89,6 @@ public class GameManager : MonoBehaviour
             if (State == GameState.LevelSelect) ui.ShowLevelSelect();
         }
 
-#if UNITY_EDITOR
         // Editor-only shortcut for testing: F10 locks one piece
         if (kb.f10Key.wasPressedThisFrame && State == GameState.Playing) board.DebugLockRandom();
 #endif
@@ -194,7 +202,7 @@ public class GameManager : MonoBehaviour
     {
         if (State != GameState.Playing) return;
         if (!interaction.RotateSelected(-1))
-            ui.Toast("Click a piece first, then rotate it.", 2.5f);
+            ui.Toast($"{UIManager.Tap} a piece first, then rotate it.", 2.5f);
     }
 
     public void NextAfterComplete()
@@ -249,7 +257,9 @@ public class GameManager : MonoBehaviour
         if (!rotateTipShown && board.RotationEnabled && piece.RotationSteps != 0)
         {
             rotateTipShown = true;
-            ui.Toast("Tip: a piece only fits the right way up. Click it, then press R or the Rotate button.", 3.5f);
+            ui.Toast(UIManager.IsTouch
+                ? "Tip: a piece only fits the right way up. Tap it, then press Rotate."
+                : "Tip: a piece only fits the right way up. Click it, then press R or the Rotate button.", 3.5f);
         }
     }
 
@@ -257,7 +267,7 @@ public class GameManager : MonoBehaviour
     {
         if (dropTipShown) return;
         dropTipShown = true;
-        ui.Toast("A paint drop appeared! Click it to put it in your palette.", 3f);
+        ui.Toast($"A paint drop appeared! {UIManager.Tap} it to put it in your palette.", 3f);
     }
 
     void OnNoDrops() => ui.Toast("No paint drops yet. Every 3rd piece you place gives one.", 3f);
@@ -283,9 +293,12 @@ public class GameManager : MonoBehaviour
         });
     }
 
+    // Phones: save when the app goes to the background, and come back to the pause menu
     void OnApplicationPause(bool paused)
     {
-        if (paused) SaveInProgress();
+        if (!paused) return;
+        SaveInProgress();
+        if (Application.isMobilePlatform && State == GameState.Playing) Pause();
     }
 
     void OnApplicationQuit() => SaveInProgress();
