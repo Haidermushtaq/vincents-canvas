@@ -406,6 +406,8 @@ public static class GameSceneBuilder
         foreach (var s in new Component[] { howTo, credits, levelSelect, hud, pause, fact, final })
             s.gameObject.SetActive(false);
 
+        MainMenuStyle.Apply();   // painted main menu: swirl background, gilded panel and buttons
+
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene, ScenePath);
 
@@ -458,7 +460,7 @@ public static class GameSceneBuilder
             settings.spriteMeshType = SpriteMeshType.FullRect;
             ti.SetTextureSettings(settings);
 
-            int border = file == "frame_gold" ? 48 : file == "ui_panel" ? 44 : file.StartsWith("ui_button") ? 36 : 0;
+            int border = file == "frame_gold" ? 48 : file == "ui_panel" ? 44 : file.StartsWith("ui_button") && !file.Contains("ornate") ? 36 : 0;
             ti.spriteBorder = new Vector4(border, border, border, border);
             ti.SaveAndReimport();
         }

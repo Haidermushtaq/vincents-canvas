@@ -2,7 +2,7 @@ using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
-// Editor helper: menu "Vincent's Canvas > Build Mac App" (and WebGL, Android APK).
+// Editor helper: menu "Vincent's Canvas > Build Mac App" (and Windows, WebGL, Android APK).
 // Command line APK: Unity -batchmode -quit -projectPath . -executeMethod GameBuilds.BuildAndroidCI
 // Builds the Game scene into the Builds folder (ignored by git).
 public static class GameBuilds
@@ -11,6 +11,15 @@ public static class GameBuilds
 
     [MenuItem("Vincent's Canvas/Build Mac App")]
     public static void BuildMac() => _ = Build(BuildTarget.StandaloneOSX, "Builds/Mac/Vincents Canvas.app");
+
+    [MenuItem("Vincent's Canvas/Build Windows App")]
+    public static void BuildWindows() => _ = Build(BuildTarget.StandaloneWindows64, "Builds/Windows/VincentsCanvas.exe");
+
+    // For batch mode: exits with an error code if the build fails
+    public static void BuildWindowsCI()
+    {
+        if (!Build(BuildTarget.StandaloneWindows64, "Builds/Windows/VincentsCanvas.exe")) EditorApplication.Exit(1);
+    }
 
     [MenuItem("Vincent's Canvas/Build WebGL")]
     public static void BuildWebGL() => _ = Build(BuildTarget.WebGL, "Builds/WebGL");
