@@ -12,7 +12,7 @@
 ![C#](https://img.shields.io/badge/C%23-.NET-512bd4)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2e7d32)](LICENSE)
 
-[**Download for Windows**](https://github.com/Haidermushtaq/vincents-canvas/releases/latest/download/VincentsCanvas-Windows.zip) · [**Download for Android**](https://github.com/Haidermushtaq/vincents-canvas/releases/latest/download/VincentsCanvas-Android.apk) · [**Download for Mac**](https://github.com/Haidermushtaq/vincents-canvas/releases/latest/download/VincentsCanvas-Mac.zip) · [All releases](https://github.com/Haidermushtaq/vincents-canvas/releases)
+[**Download for Windows**](https://github.com/Haidermushtaq/vincents-canvas/releases/latest/download/VincentsCanvas-Windows.zip) · [**Download for Android**](https://github.com/Haidermushtaq/vincents-canvas/releases/latest/download/VincentsCanvas-Android.apk) · [**Download for Mac**](https://github.com/Haidermushtaq/vincents-canvas/releases/latest/download/VincentsCanvas-Mac.zip) · [All releases](https://github.com/Haidermushtaq/vincents-canvas/releases) · [Project report (PDF)](Docs/Final_Project_Report.pdf)
 
 <img src="Docs/Screenshots/01_main_menu_v1.1.jpg" width="820" alt="Main menu">
 
